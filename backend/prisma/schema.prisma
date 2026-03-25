@@ -1,0 +1,67 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Contact {
+  id          String    @id @default(cuid())
+  phoneNumber String    @unique
+  name        String?
+  pushName    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  messages    Message[]
+
+  @@map("contacts")
+}
+
+model Message {
+  id          String      @id @default(cuid())
+  waMessageId String?     @unique
+  contactId   String
+  contact     Contact     @relation(fields: [contactId], references: [id])
+  body        String
+  direction   Direction
+  timestamp   DateTime
+  isNote      Boolean     @default(false)
+  isReminder  Boolean     @default(false)
+  reminderAt  DateTime?
+  tags        String[]    @default([])
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("messages")
+}
+
+model Reminder {
+  id          String         @id @default(cuid())
+  messageId   String
+  phoneNumber String
+  body        String
+  scheduledAt DateTime
+  status      ReminderStatus @default(PENDING)
+  sentAt      DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("reminders")
+}
+
+enum Direction {
+  INBOUND
+  OUTBOUND
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
